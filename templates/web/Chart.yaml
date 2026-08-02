@@ -1,0 +1,10 @@
+apiVersion: v2
+# CHANGE: must equal the directory name you copy this into.
+name: CHANGEME
+description: CHANGEME
+type: application
+version: 0.1.0
+dependencies:
+  - name: web
+    version: "0.1.x"
+    repository: "file://../../charts/web"

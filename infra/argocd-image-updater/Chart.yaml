@@ -1,0 +1,13 @@
+apiVersion: v2
+name: argocd-image-updater
+description: |
+  Watches GHCR for new semver tags and commits the bump into this repo itself.
+  Replaces the old cross-repo dance (tag -> workflow_dispatch -> sed -> force
+  push to main), which could clobber concurrent commits and wedged permanently
+  if a non-semver tag ever slipped through the regex.
+type: application
+version: 0.1.0
+dependencies:
+  - name: argocd-image-updater
+    version: ">= 0.11.0"
+    repository: https://argoproj.github.io/argo-helm

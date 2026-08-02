@@ -1,0 +1,68 @@
+# Must match infra/traefik/values.yaml adminDomain.
+adminDomain: lan
+
+argo-cd:
+  global:
+    domain: argocd.lan
+
+  # Single user, no SSO, no Slack. Every one of these was dead weight before.
+  dex:
+    enabled: false
+  notifications:
+    enabled: false
+
+  # The old install had this OFF, which is precisely why adding an app meant
+  # hand-writing an Application every time. The whole apps/ directory flow
+  # depends on it.
+  applicationSet:
+    enabled: true
+    replicas: 1
+
+  configs:
+    params:
+      # TLS is terminated upstream (Traefik on the admin listener), so the
+      # server must not also try to serve HTTPS or it double-encrypts.
+      server.insecure: true
+      # Single node, modest CPU — keep the sync worker pool small.
+      controller.status.processors: "5"
+      controller.operation.processors: "3"
+    cm:
+      # Let ArgoCD render local-file Helm dependencies (charts/web).
+      helm.valuesFileSchemes: >-
+        secrets+gpg-import, secrets+gpg-import-kubernetes,
+        secrets+age-import, secrets+age-import-kubernetes,
+        secrets, https
+      timeout.reconciliation: 60s
+    # HPAs own replica counts; the Deployment manifests deliberately omit
+    # .spec.replicas, so tell ArgoCD not to treat live scale as drift.
+    resource.customizations: |
+      apps/Deployment:
+        ignoreDifferences: |
+          jsonPointers:
+          - /spec/replicas
+
+  controller:
+    replicas: 1
+    resources:
+      requests: { cpu: 100m, memory: 384Mi }
+      limits: { memory: 1Gi }
+
+  repoServer:
+    replicas: 1
+    resources:
+      requests: { cpu: 50m, memory: 192Mi }
+      limits: { memory: 512Mi }
+
+  server:
+    replicas: 1
+    resources:
+      requests: { cpu: 25m, memory: 128Mi }
+      limits: { memory: 256Mi }
+    # Reached through the Gateway's admin listener only — see templates/httproute.yaml
+    service:
+      type: ClusterIP
+
+  redis:
+    resources:
+      requests: { cpu: 25m, memory: 64Mi }
+      limits: { memory: 192Mi }

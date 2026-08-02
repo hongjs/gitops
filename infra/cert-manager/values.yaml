@@ -1,0 +1,26 @@
+cert-manager:
+  crds:
+    enabled: true
+    keep: true
+
+  # Single-node home lab: one of each, small.
+  replicaCount: 1
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 128Mi }
+
+  webhook:
+    replicaCount: 1
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 64Mi }
+
+  cainjector:
+    replicaCount: 1
+    resources:
+      requests: { cpu: 10m, memory: 64Mi }
+      limits: { memory: 128Mi }
+
+  # No public issuers, no ACME solvers, no ingress integration.
+  prometheus:
+    enabled: false

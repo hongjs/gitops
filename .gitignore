@@ -1,0 +1,12 @@
+# Helm dependency tarballs — Chart.lock is committed, charts/ is not
+**/charts/*.tgz
+charts/*/charts/
+
+# Local kubeconfig / secrets — never commit
+kubeconfig
+*.kubeconfig
+.env
+*.token
+
+# OS noise
+.DS_Store

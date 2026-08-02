@@ -1,0 +1,28 @@
+# Bitwarden keys (in the shared `homelab` project) holding a GitHub PAT with
+# `contents: write` on the gitops repo. Pulled in by templates/git-creds.yaml so
+# the Bitwarden access token stays the only hand-created secret in the cluster.
+gitCreds:
+  usernameKey: platform_GIT_USERNAME
+  tokenKey: platform_GIT_TOKEN
+
+argocd-image-updater:
+  replicaCount: 1
+
+  config:
+    argocd:
+      # Talk to the API server in-cluster; no TLS since server.insecure is set.
+      serverAddress: argocd-server.argocd.svc.cluster.local
+      insecure: true
+      plaintext: true
+    registries:
+      - name: ghcr
+        prefix: ghcr.io
+        api_url: https://ghcr.io
+        # Packages are public, so no credentials. `ping: false` because GHCR
+        # does not answer the v2 ping endpoint anonymously.
+        ping: false
+        defaultns: library
+
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 192Mi }

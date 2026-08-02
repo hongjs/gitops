@@ -1,0 +1,66 @@
+{{/*
+Self-signed chain for bitwarden-sdk-server: selfSigned Issuer -> CA cert ->
+CA Issuer -> serving cert. Namespaced Issuers (not ClusterIssuers) on purpose —
+a ClusterIssuer with `ca.secretName` resolves the secret in cert-manager's own
+namespace, which is a classic silent-failure trap. Keeping it all in
+external-secrets means the whole chain lives and dies with this chart.
+*/}}
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: bitwarden-bootstrap-issuer
+  namespace: {{ .Release.Namespace }}
+spec:
+  selfSigned: {}
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: bitwarden-bootstrap-ca
+  namespace: {{ .Release.Namespace }}
+spec:
+  isCA: true
+  commonName: bitwarden-sdk-server-ca
+  secretName: bitwarden-bootstrap-ca
+  duration: 87600h    # 10y — internal only, and a rotation we never want to be woken by
+  renewBefore: 720h
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: bitwarden-bootstrap-issuer
+    kind: Issuer
+    group: cert-manager.io
+---
+apiVersion: cert-manager.io/v1
+kind: Issuer
+metadata:
+  name: bitwarden-ca-issuer
+  namespace: {{ .Release.Namespace }}
+spec:
+  ca:
+    secretName: bitwarden-bootstrap-ca
+---
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  # Name and secretName are both `bitwarden-tls-certs` because that is what the
+  # bitwarden-sdk-server subchart mounts by default.
+  name: bitwarden-tls-certs
+  namespace: {{ .Release.Namespace }}
+spec:
+  secretName: bitwarden-tls-certs
+  duration: 8760h
+  renewBefore: 720h
+  dnsNames:
+    - bitwarden-sdk-server
+    - bitwarden-sdk-server.{{ .Release.Namespace }}
+    - bitwarden-sdk-server.{{ .Release.Namespace }}.svc
+    - bitwarden-sdk-server.{{ .Release.Namespace }}.svc.cluster.local
+  privateKey:
+    algorithm: ECDSA
+    size: 256
+  issuerRef:
+    name: bitwarden-ca-issuer
+    kind: Issuer
+    group: cert-manager.io

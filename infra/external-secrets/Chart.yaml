@@ -1,0 +1,15 @@
+apiVersion: v2
+name: external-secrets
+description: |
+  External Secrets Operator wired to Bitwarden Secrets Manager.
+  ESO does not talk to the Bitwarden API directly — it goes through
+  bitwarden-sdk-server, which insists on TLS. That single fact is the only
+  reason cert-manager exists in this cluster.
+type: application
+version: 0.1.0
+dependencies:
+  - name: external-secrets
+    # Floor is 0.17: earlier charts predate the external-secrets.io/v1 API that
+    # charts/web and this chart's ClusterSecretStore both use.
+    version: ">= 0.17.0"
+    repository: https://charts.external-secrets.io

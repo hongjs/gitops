@@ -1,0 +1,36 @@
+{{/*
+Two listeners on two entrypoints, which is the security boundary of this
+cluster:
+
+  web   (:8000, nodePort 30080) -- cloudflared forwards public traffic here
+  admin (:8001, nodePort 30081) -- LAN/tailnet only, never tunnelled
+
+Public DNS is a wildcard (*.<domain> -> tunnel), so ANY hostname is publicly
+resolvable. Host-header separation alone would therefore be worthless: the
+admin UIs are protected because the tunnel cannot reach their port at all.
+
+Routes pick their listener with `sectionName` — charts/web defaults to `web`,
+admin routes must say `admin` explicitly.
+*/}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: traefik
+  namespace: {{ .Release.Namespace }}
+spec:
+  gatewayClassName: traefik
+  listeners:
+    - name: web
+      protocol: HTTP
+      # Must equal the Traefik entrypoint's container port, not the exposed
+      # port — Traefik binds a listener to the entrypoint with a matching port.
+      port: 8000
+      allowedRoutes:
+        namespaces:
+          from: All
+    - name: admin
+      protocol: HTTP
+      port: 8001
+      allowedRoutes:
+        namespaces:
+          from: All

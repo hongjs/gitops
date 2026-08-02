@@ -1,0 +1,25 @@
+{{/*
+sectionName: admin — binds this route to Traefik's :8001 entrypoint, which the
+Cloudflare tunnel never forwards to. Reachable over the tailnet only, so the
+ArgoCD UI is not exposed to the internet even though public DNS is a wildcard.
+*/}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: argocd
+  namespace: {{ .Release.Namespace }}
+spec:
+  parentRefs:
+    - name: traefik
+      namespace: traefik
+      sectionName: admin
+  hostnames:
+    - argocd.{{ .Values.adminDomain }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: argocd-server
+          port: 80

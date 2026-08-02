@@ -1,0 +1,12 @@
+apiVersion: v2
+name: reloader
+description: |
+  Watches Secrets/ConfigMaps and rolls the Deployments that consume them.
+  This is what makes "edit a value in Bitwarden, pod picks it up" true without
+  anyone running `kubectl rollout restart`.
+type: application
+version: 0.1.0
+dependencies:
+  - name: reloader
+    version: ">= 1.0.0"
+    repository: https://stakater.github.io/stakater-charts

@@ -1,0 +1,22 @@
+# Copy this directory to apps/<name>/ and change the four marked values.
+# Everything else has a sane default in charts/web/values.yaml.
+web:
+  # CHANGE 1 — subdomain. Final URL is https://<hostname>.<domain>, and domain
+  # comes from charts/web/values.yaml so it is set in exactly one place.
+  hostname: CHANGEME
+
+  image:
+    # CHANGE 2 — GHCR package. Public, so no imagePullSecret is needed.
+    repository: ghcr.io/hongjs/CHANGEME
+    # CHANGE 3 — starting tag. Image Updater rewrites this line from then on.
+    tag: v0.1.0
+
+  # CHANGE 4 — port and health endpoint your app actually serves.
+  port: 3000
+  healthPath: /healthz
+
+  secrets:
+    # Leave empty to pull every Bitwarden key named "<appname>_*" with no git
+    # change needed when you add one. List keys explicitly instead if you would
+    # rather ESO fail loudly when one is missing.
+    keys: []

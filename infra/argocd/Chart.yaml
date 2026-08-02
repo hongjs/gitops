@@ -1,0 +1,13 @@
+apiVersion: v2
+name: argocd
+description: |
+  ArgoCD managing itself. The previous cluster installed ArgoCD by hand from an
+  untracked local directory, which meant the thing enforcing GitOps was the one
+  component not under it. bootstrap.sh installs this same chart once, then this
+  Application takes over.
+type: application
+version: 0.1.0
+dependencies:
+  - name: argo-cd
+    version: ">= 7.8.0"
+    repository: https://argoproj.github.io/argo-helm

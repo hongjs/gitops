@@ -1,0 +1,15 @@
+apiVersion: v2
+name: cert-manager
+description: |
+  cert-manager, used ONLY to issue an internal self-signed cert for
+  bitwarden-sdk-server. Public TLS is terminated by Cloudflare, so there is
+  deliberately no ACME issuer here — nothing in this cluster can expire and
+  lock us out the way the old k3d certs did.
+type: application
+version: 0.1.0
+dependencies:
+  - name: cert-manager
+    # Floor only. `make deps` resolves the newest match and pins it in
+    # Chart.lock — review that diff before committing.
+    version: ">= 1.16.0"
+    repository: https://charts.jetstack.io

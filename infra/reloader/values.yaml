@@ -1,0 +1,11 @@
+reloader:
+  reloader:
+    watchGlobally: true
+    # Opt-in only: a workload is reloaded when it carries
+    # reloader.stakater.com/auto: "true" (charts/web sets this for every app).
+    autoReloadAll: false
+    deployment:
+      replicas: 1
+      resources:
+        requests: { cpu: 10m, memory: 64Mi }
+        limits: { memory: 128Mi }

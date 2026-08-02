@@ -1,0 +1,88 @@
+# This is the "adding an app is easy" machinery.
+#
+# Drop a directory under apps/ containing Chart.yaml, values.yaml and
+# appset.yaml, and an Application appears by itself — no edit here, no ArgoCD
+# UI, no new workflow in the app repo. ArgoCD infers the tooling from the
+# directory contents, so the same generator serves both a charts/web consumer
+# (apps/horpakjs) and a thin wrapper around a third-party chart (apps/litellm).
+#
+# A *files* generator rather than a directories generator, because the per-app
+# Image Updater settings have to come from somewhere: a directories generator
+# exposes only the path, which would force every app to share one image name
+# and one Helm value layout. appset.yaml is that somewhere.
+#
+# Two constraints shape what this file may contain:
+#
+#  1. ApplicationSet substitutes Go templates into *string values* of an
+#     already-parsed object. It is not a text template over the document, so
+#     `{{- if }}` spanning YAML structure does not work here. Every field below
+#     is therefore unconditional.
+#  2. Annotation *keys* are kept static for the same reason — hence the fixed
+#     image alias `app` instead of one named after each application.
+#
+# Convention: directory name == Application name == namespace == Helm release
+# name == Bitwarden key prefix. charts/web derives all of them from the release
+# name, so they cannot drift apart.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: apps
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "3"
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/hongjs/gitops.git
+        revision: main
+        files:
+          - path: "apps/*/appset.yaml"
+  template:
+    metadata:
+      name: '{{.path.basename}}'
+      finalizers:
+        - resources-finalizer.argocd.argoproj.io
+      annotations:
+        # Image Updater watches the registry and commits the new tag straight
+        # into apps/<name>/values.yaml in this repo. No cross-repo dispatch, no
+        # sed, no force push to main.
+        argocd-image-updater.argoproj.io/image-list: 'app={{.imageUpdater.image}}:{{.imageUpdater.constraint}}'
+        argocd-image-updater.argoproj.io/app.update-strategy: semver
+        argocd-image-updater.argoproj.io/app.helm.image-name: '{{.imageUpdater.helmPrefix}}.image.repository'
+        argocd-image-updater.argoproj.io/app.helm.image-tag: '{{.imageUpdater.helmPrefix}}.image.tag'
+        argocd-image-updater.argoproj.io/write-back-method: 'git:secret:argocd/git-creds'
+        argocd-image-updater.argoproj.io/write-back-target: 'helmvalues:./values.yaml'
+        argocd-image-updater.argoproj.io/git-branch: main
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/hongjs/gitops.git
+        targetRevision: main
+        path: '{{.path.path}}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.path.basename}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ServerSideApply=true
+        retry:
+          limit: 5
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 3m
+      # HPAs own replica counts. The Deployment template omits .spec.replicas
+      # entirely, but declare it here too so a live scale event is never
+      # reported as drift and self-healed back down — the exact fight the old
+      # `replicas: 1` alongside an HPA would have started.
+      ignoreDifferences:
+        - group: apps
+          kind: Deployment
+          jsonPointers:
+            - /spec/replicas

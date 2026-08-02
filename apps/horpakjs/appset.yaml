@@ -1,0 +1,7 @@
+# Read by clusters/home/apps-appset.yaml to build this app's Application.
+imageUpdater:
+  image: ghcr.io/hongjs/horpakjs
+  # Stay on the 2.x line; a 3.0 release will need a deliberate bump here.
+  constraint: "^2.0.0"
+  # charts/web is a subchart, so its values are nested under `web`.
+  helmPrefix: web

@@ -1,0 +1,27 @@
+# cloudflared tunnel config — lives on the SYNOLOGY, not in the cluster.
+#
+# Deliberately outside Kubernetes: if the tunnel ran as a pod, a broken cluster
+# would take the way in with it. Here, k3s can be completely dead and you can
+# still reach the NAS to fix it.
+#
+# This file is documentation of what is configured on the NAS. Nothing applies
+# it automatically — copy it to the Synology and restart the container.
+#
+# THE POINT OF THE CATCH-ALL: one permanent rule, forwarding every tunnelled
+# request to Traefik's public entrypoint. Hostname routing happens in HTTPRoute
+# objects in git, so adding a web app never means editing this file, logging
+# into the NAS, or touching Cloudflare.
+
+tunnel: CHANGEME-TUNNEL-UUID
+credentials-file: /etc/cloudflared/CHANGEME-TUNNEL-UUID.json
+
+# Do not send requests to the admin entrypoint (:30081) or the Traefik
+# dashboard (:30900). Those stay LAN/tailnet-only.
+ingress:
+  - service: http://CHANGEME-K3S-VM-IP:30080
+    originRequest:
+      # Pass the original Host through untouched — it is the only thing Traefik
+      # has to pick an HTTPRoute with.
+      httpHostHeader: ""
+      connectTimeout: 30s
+      noHappyEyeballs: true

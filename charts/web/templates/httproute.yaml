@@ -1,0 +1,26 @@
+{{/*
+Hostname routing lives here, in git — not in the Cloudflare tunnel config on the
+NAS. The tunnel has one permanent catch-all rule, so adding a web app never
+requires touching Synology or Cloudflare.
+*/}}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "web.name" . }}
+  labels:
+    {{- include "web.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ .Values.gateway.name }}
+      namespace: {{ .Values.gateway.namespace }}
+      sectionName: {{ .Values.gateway.sectionName }}
+  hostnames:
+    - {{ include "web.fqdn" . | quote }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      backendRefs:
+        - name: {{ include "web.name" . }}
+          port: {{ .Values.port }}

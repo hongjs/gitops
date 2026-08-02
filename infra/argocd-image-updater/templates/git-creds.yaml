@@ -1,0 +1,26 @@
+{{/*
+Git write-back credentials, sourced from Bitwarden rather than created by hand.
+Apps reference this with:
+  argocd-image-updater.argoproj.io/write-back-method: git:secret:argocd/git-creds
+*/}}
+apiVersion: external-secrets.io/v1
+kind: ExternalSecret
+metadata:
+  name: git-creds
+  namespace: {{ .Release.Namespace }}
+spec:
+  refreshInterval: 1h
+  secretStoreRef:
+    name: bitwarden
+    kind: ClusterSecretStore
+  target:
+    name: git-creds
+    creationPolicy: Owner
+    deletionPolicy: Retain
+  data:
+    - secretKey: username
+      remoteRef:
+        key: {{ .Values.gitCreds.usernameKey }}
+    - secretKey: password
+      remoteRef:
+        key: {{ .Values.gitCreds.tokenKey }}

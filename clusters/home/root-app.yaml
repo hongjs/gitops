@@ -1,0 +1,31 @@
+# The app-of-apps root. Applied once by bootstrap.sh; everything else in the
+# cluster descends from it. Plain manifests here — ArgoCD reads this directory
+# as raw YAML, not as a Helm chart.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/hongjs/gitops.git
+    targetRevision: main
+    path: clusters/home
+    directory:
+      recurse: true
+      # Only pick up the Application/ApplicationSet manifests here, not the
+      # chart values files that live deeper in the repo.
+      include: '{*.yaml,infra/*.yaml}'
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true

@@ -1,0 +1,41 @@
+# ---------------------------------------------------------------------------
+# Set these two after creating the Bitwarden Secrets Manager project (Phase 0).
+# They are identifiers, not secrets — safe to commit.
+# Find them in the Bitwarden web vault URL / project settings.
+# ---------------------------------------------------------------------------
+bitwarden:
+  organizationID: CHANGEME-ORG-UUID
+  projectID: CHANGEME-PROJECT-UUID
+  apiURL: https://api.bitwarden.com
+  identityURL: https://identity.bitwarden.com
+  # Secret created by bootstrap.sh from the machine-account access token.
+  # This is the one manual input the whole cluster needs.
+  tokenSecretName: bitwarden-access-token
+  tokenSecretKey: token
+
+external-secrets:
+  installCRDs: true
+  replicaCount: 1
+
+  resources:
+    requests: { cpu: 10m, memory: 64Mi }
+    limits: { memory: 192Mi }
+
+  webhook:
+    replicaCount: 1
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 64Mi }
+
+  certController:
+    replicaCount: 1
+    resources:
+      requests: { cpu: 10m, memory: 32Mi }
+      limits: { memory: 64Mi }
+
+  # The Bitwarden bridge. Its TLS cert is issued by templates/bitwarden-certs.yaml.
+  bitwarden-sdk-server:
+    enabled: true
+    resources:
+      requests: { cpu: 10m, memory: 64Mi }
+      limits: { memory: 128Mi }

@@ -1,0 +1,13 @@
+{{ include "web.name" . }} deployed.
+
+  URL     https://{{ include "web.fqdn" . }}
+  Image   {{ include "web.imageRef" . }}
+  Health  {{ .Values.healthPath }}
+{{- if .Values.secrets.enabled }}
+  Secret  {{ include "web.secretName" . }}
+          sourced from Bitwarden project "homelab", keys matching {{ include "web.secretPrefix" . }}_*
+{{- end }}
+
+Checks:
+  kubectl -n {{ .Release.Namespace }} get externalsecret,secret,httproute,hpa
+  curl -f https://{{ include "web.fqdn" . }}{{ .Values.healthPath }}

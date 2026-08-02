@@ -1,0 +1,6 @@
+dependencies:
+- name: web
+  repository: file://../../charts/web
+  version: 0.1.0
+digest: sha256:4931abb0f9bdbf5b07497fbed7c885647e620aec22fdbafb5e932c482c0373a4
+generated: "2026-08-02T22:01:22.154153+07:00"

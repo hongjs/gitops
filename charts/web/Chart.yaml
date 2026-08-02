@@ -1,0 +1,7 @@
+apiVersion: v2
+name: web
+description: Generic chart for a stateless HTTP web app behind Traefik/Gateway API
+type: application
+# Bump this when you change anything under templates/ — apps pin it via Chart.lock,
+# so `make deps` in each app is what picks the change up.
+version: 0.1.0

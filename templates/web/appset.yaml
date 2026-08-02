@@ -1,0 +1,12 @@
+# Read by clusters/home/apps-appset.yaml to build this app's Application.
+# All three fields are required — the ApplicationSet has no conditionals.
+imageUpdater:
+  # CHANGE: the registry package CI pushes to.
+  image: ghcr.io/hongjs/CHANGEME
+  # Semver range Image Updater is allowed to move within. Crossing a major
+  # version is a deliberate edit here, never automatic.
+  constraint: "^1.0.0"
+  # Helm values prefix holding image.repository / image.tag. For a charts/web
+  # app that is the subchart name, `web`. For a wrapped third-party chart it is
+  # that chart's name.
+  helmPrefix: web

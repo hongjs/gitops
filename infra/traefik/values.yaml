@@ -1,0 +1,72 @@
+# Hostname suffix for admin UIs. Deliberately NOT the public domain: there is no
+# DNS record for it anywhere, and it is only served on the `admin` entrypoint
+# which the Cloudflare tunnel cannot reach. Resolve it via Tailscale split DNS
+# or a hosts entry pointing at the k3s VM.
+adminDomain: lan
+
+traefik:
+  deployment:
+    replicas: 1
+
+  providers:
+    kubernetesGateway:
+      enabled: true
+    kubernetesCRD:
+      enabled: true
+    # Ingress objects are intentionally off. Everything routes through
+    # Gateway API so there is exactly one way to expose an app.
+    kubernetesIngress:
+      enabled: false
+
+  gatewayClass:
+    enabled: true
+  # The chart's own Gateway is disabled — templates/gateway.yaml defines one
+  # with two isolated listeners instead.
+  gateway:
+    enabled: false
+
+  service:
+    type: NodePort
+
+  ports:
+    # PUBLIC. cloudflared on the Synology forwards every tunnelled request here.
+    web:
+      port: 8000
+      exposedPort: 80
+      nodePort: 30080
+      protocol: TCP
+    # ADMIN. Reachable only from the LAN/tailnet — the tunnel never talks to
+    # this port, so guessing an admin hostname from the internet gets you
+    # nowhere. This is port-level isolation, not Host-header isolation.
+    admin:
+      port: 8001
+      exposedPort: 8001
+      nodePort: 30081
+      protocol: TCP
+      expose:
+        default: true
+    # TLS is terminated at Cloudflare; nothing in-cluster serves HTTPS.
+    websecure:
+      expose:
+        default: false
+    # Dashboard, straight off a node port over the tailnet.
+    traefik:
+      port: 9000
+      exposedPort: 9000
+      nodePort: 30900
+      expose:
+        default: true
+
+  api:
+    dashboard: true
+    insecure: true    # safe here: only bound to the tailnet-reachable node port
+
+  logs:
+    general:
+      level: INFO
+    access:
+      enabled: true
+
+  resources:
+    requests: { cpu: 50m, memory: 64Mi }
+    limits: { memory: 192Mi }

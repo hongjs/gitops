@@ -1,0 +1,59 @@
+web:
+  hostname: horpak
+
+  image:
+    repository: ghcr.io/hongjs/horpakjs
+    # Written by ArgoCD Image Updater on every new GHCR tag — do not hand-edit.
+    tag: v2.1.4
+
+  port: 3000
+  # This endpoint already existed in app/pages/api/health.ts and was never
+  # wired to anything; the old Deployment had no probes at all.
+  healthPath: /api/health
+
+  autoscaling:
+    enabled: true
+    minReplicas: 1
+    maxReplicas: 4
+
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      # The old Deployment set a CPU limit and no memory limit, which is exactly
+      # backwards: it throttled the app while leaving a leak free to take the
+      # whole node down.
+      memory: 512Mi
+
+  env:
+    NODE_ENV: production
+
+  # Derived from hostname + domain so the public URL is never written twice.
+  urlEnv:
+    BASE_URL: ""
+    NEXTAUTH_URL: "/"
+    GOOGLE_REDIRECT_URI: "/auth/spreadsheet/callback"
+
+  secrets:
+    # Explicit list rather than a prefix sweep: these are the keys the app dies
+    # without (lib/mongodb.ts throws at module load if MONGO_URI or DB_NAME is
+    # missing), so ESO should fail loudly on a missing key instead of quietly
+    # producing a short Secret.
+    #
+    # Store each of these in the Bitwarden `homelab` project as
+    # horpakjs_<KEY>, e.g. horpakjs_MONGO_URI.
+    keys:
+      - MONGO_URI
+      - DB_NAME
+      - NEXTAUTH_SECRET
+      # NOTE: app/config/prod.ts reads JWT_SECRET / JWT_EXPIRE, while every old
+      # config file supplied TOKEN_SECRET / TOKEN_EXPIRES_IN — so the running
+      # app has been signing tokens with the literal default string
+      # 'JWT_SECRET'. Set a real value here and fix the naming in the app repo.
+      - JWT_SECRET
+      - JWT_EXPIRE
+      - GOOGLE_ID
+      - GOOGLE_SECRET
+      - FIREBASE_SERVICE_ACCOUNT_KEY
+      - TURNSTILE_SECRET

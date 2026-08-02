@@ -1,0 +1,26 @@
+# Runs on the Synology via Container Manager / docker compose.
+# Documentation of the NAS-side setup — not managed by ArgoCD.
+services:
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: cloudflared
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      # Token from the Cloudflare Zero Trust dashboard. Keep a copy in the
+      # Bitwarden `homelab` project so a NAS rebuild does not need the
+      # dashboard — though it can always be regenerated there.
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env next to this file}
+    # Using a dashboard-managed tunnel (TUNNEL_TOKEN) means the ingress rules
+    # live in Cloudflare's UI rather than config.yml. Configure the single
+    # catch-all rule there to match synology/cloudflared/config.yml.
+    #
+    # For a locally-configured tunnel instead, drop TUNNEL_TOKEN and mount:
+    # volumes:
+    #   - ./config.yml:/etc/cloudflared/config.yml:ro
+    #   - ./<tunnel-uuid>.json:/etc/cloudflared/<tunnel-uuid>.json:ro
+    healthcheck:
+      test: ["CMD", "cloudflared", "--version"]
+      interval: 1m
+      timeout: 10s
+      retries: 3

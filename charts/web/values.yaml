@@ -1,0 +1,105 @@
+# ---------------------------------------------------------------------------
+# Defaults for every web app in this cluster.
+# Per-app overrides live in apps/<name>/values.yaml under the `web:` key.
+# ---------------------------------------------------------------------------
+
+# Base domain for every app. CHANGE THIS ONCE — apps only set `hostname`.
+# Must match the wildcard DNS record pointed at the Cloudflare tunnel.
+domain: example.com
+
+# Subdomain for this app. Required. Final URL = https://<hostname>.<domain>
+hostname: ""
+
+image:
+  repository: ""
+  tag: ""
+  pullPolicy: IfNotPresent
+
+# Container port the app listens on.
+port: 3000
+
+# Path that returns 2xx when the app is ready to serve. Used by all three probes.
+healthPath: /healthz
+
+# Only used when autoscaling.enabled is false. When autoscaling is on we omit
+# .spec.replicas entirely so the HPA owns it and ArgoCD does not fight it.
+replicas: 1
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+  # Long windows: this is a home lab, flapping costs more than latency.
+  scaleDownStabilizationSeconds: 300
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    # Deliberately no cpu limit — CFS throttling hurts Node.js tail latency more
+    # than an occasional noisy neighbour does on a single-node cluster.
+    memory: 512Mi
+
+probes:
+  # startup probe gives a slow cold boot room before liveness starts killing.
+  startup:
+    failureThreshold: 30
+    periodSeconds: 5
+  readiness:
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  liveness:
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+secrets:
+  enabled: true
+  storeName: bitwarden
+  storeKind: ClusterSecretStore
+  refreshInterval: 1m
+  # Prefix used in the shared Bitwarden `homelab` project, e.g. horpakjs_MONGO_URI.
+  # Defaults to the release name.
+  prefix: ""
+  # Leave empty to pull EVERY secret matching "<prefix>_*" (add a key in Bitwarden,
+  # no git change needed). Set an explicit list to pin exactly which keys are
+  # required — ESO then errors loudly if one is missing instead of silently
+  # rendering an empty Secret.
+  keys: []
+
+# Extra non-secret environment variables.
+env: {}
+
+# Environment variables that must hold the app's own public URL — NextAuth and
+# OAuth redirect URIs need these. Map of ENV_NAME -> path suffix; the value
+# becomes https://<hostname>.<domain><suffix>. Keeps the domain in exactly one
+# place instead of copy-pasted into every app's env block.
+urlEnv: {}
+
+gateway:
+  name: traefik
+  namespace: traefik
+  sectionName: web
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 1001
+  runAsGroup: 1001
+  fsGroup: 1001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop: [ALL]
+
+# Written by ArgoCD Image Updater; see apps/<name>/values.yaml.
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
