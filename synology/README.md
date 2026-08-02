@@ -17,7 +17,7 @@ project.
 **DNS.** One wildcard record, created once:
 
 ```
-*.h.<domain>   CNAME   <tunnel-uuid>.cfargotunnel.com   (proxied)
+*.1721611.xyz   CNAME   <tunnel-uuid>.cfargotunnel.com   (proxied)
 ```
 
 That wildcard is what makes "add a web app" a git-only operation — a new
@@ -32,7 +32,7 @@ http://<k3s-vm-ip>:30080
 
 See `cloudflared/config.yml` and `cloudflared/docker-compose.yml`.
 
-> Because DNS is a wildcard, **every** hostname under `h.<domain>` is publicly
+> Because DNS is a wildcard, **every** hostname under `1721611.xyz` is publicly
 > resolvable. This is why admin UIs are not merely on obscure hostnames: they
 > are served on a *different Traefik entrypoint* (`:30081`), which this tunnel
 > never forwards to. Do not add a second ingress rule pointing at 30081 or
@@ -41,8 +41,8 @@ See `cloudflared/config.yml` and `cloudflared/docker-compose.yml`.
 **Verify:**
 
 ```bash
-curl -I https://horpak.h.<domain>/api/health     # 200 through the tunnel
-curl -I https://argocd.h.<domain>                # must NOT reach ArgoCD
+curl -I https://horpak.1721611.xyz/api/health     # 200 through the tunnel
+curl -I https://argocd.1721611.xyz                # must NOT reach ArgoCD
 ```
 
 ---

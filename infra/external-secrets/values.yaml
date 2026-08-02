@@ -1,11 +1,10 @@
 # ---------------------------------------------------------------------------
-# Set these two after creating the Bitwarden Secrets Manager project (Phase 0).
-# They are identifiers, not secrets — safe to commit.
-# Find them in the Bitwarden web vault URL / project settings.
+# Bitwarden Secrets Manager coordinates. Identifiers, not secrets — safe to
+# commit. The `homelab` project holds every app's keys, named <app>_<KEY>.
 # ---------------------------------------------------------------------------
 bitwarden:
-  organizationID: CHANGEME-ORG-UUID
-  projectID: CHANGEME-PROJECT-UUID
+  organizationID: 9740fc54-038a-4b97-9968-b49a00f2908b
+  projectID: ff04a5ed-350d-488c-947a-b49a00fce68f
   apiURL: https://api.bitwarden.com
   identityURL: https://identity.bitwarden.com
   # Secret created by bootstrap.sh from the machine-account access token.

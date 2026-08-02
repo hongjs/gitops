@@ -3,9 +3,14 @@
 # Per-app overrides live in apps/<name>/values.yaml under the `web:` key.
 # ---------------------------------------------------------------------------
 
-# Base domain for every app. CHANGE THIS ONCE — apps only set `hostname`.
+# Base domain for every app. Set once here — apps only set `hostname`.
 # Must match the wildcard DNS record pointed at the Cloudflare tunnel.
-domain: example.com
+#
+# Kept to a single subdomain level on purpose: Cloudflare Universal SSL covers
+# `1721611.xyz` and `*.1721611.xyz` but NOT `*.anything.1721611.xyz`. A nested
+# scheme like horpak.h.1721611.xyz would need Advanced Certificate Manager and
+# would otherwise fail TLS at the edge.
+domain: 1721611.xyz
 
 # Subdomain for this app. Required. Final URL = https://<hostname>.<domain>
 hostname: ""

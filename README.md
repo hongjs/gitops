@@ -82,23 +82,34 @@ kubectl describe externalsecret -n horpakjs horpakjs
 2. Load the existing `.env` values in as `horpakjs_<KEY>`, plus
    `platform_GIT_USERNAME` and `platform_GIT_TOKEN` (a GitHub PAT with
    `contents: write` on this repo, used by Image Updater to commit tag bumps).
-3. **Cloudflare**: wildcard DNS `*.h.<domain>` → tunnel; one catch-all tunnel
+3. **Cloudflare**: wildcard DNS `*.1721611.xyz` → tunnel; one catch-all tunnel
    rule → `http://<vm-ip>:30080`.
 4. **Tailscale** on the NAS: advertise the VM subnet, approve the route.
 
-### Fill in the placeholders
+5. **Google Cloud Console** → the OAuth client → Authorized redirect URIs. Add
+   both the staging and production hostnames before testing sign-in, or Google
+   rejects the callback:
+
+   ```
+   https://horpak-staging.1721611.xyz/auth/spreadsheet/callback
+   https://horpak-staging.1721611.xyz/api/auth/callback/google
+   https://horpak.1721611.xyz/auth/spreadsheet/callback
+   https://horpak.1721611.xyz/api/auth/callback/google
+   ```
+
+### Remaining placeholders
+
+Domain and Bitwarden IDs are already set. What is left needs facts that only
+exist once the VM and tunnel are created:
 
 ```bash
-grep -rn 'CHANGEME\|example.com' --include='*.yaml' --include='*.yml' .
+grep -rn 'CHANGEME' --include='*.yaml' --include='*.yml' .
 ```
 
 | File | Set |
 |---|---|
-| `charts/web/values.yaml` | `domain` — the base domain. Set once, every app inherits it. |
-| `infra/external-secrets/values.yaml` | `bitwarden.organizationID`, `bitwarden.projectID` |
-| `infra/traefik/values.yaml`, `infra/argocd/values.yaml` | `adminDomain` — keep the two in sync |
-| `clusters/home/*.yaml`, `clusters/home/infra/*.yaml` | `repoURL` if this repo is not `hongjs/gitops` |
-| `synology/cloudflared/config.yml` | tunnel UUID and VM IP |
+| `synology/cloudflared/config.yml` | tunnel UUID and the k3s VM IP |
+| `clusters/home/*.yaml`, `clusters/home/infra/*.yaml` | `repoURL`, if this repo is not `hongjs/gitops` |
 
 `bootstrap.sh` refuses to run while the domain or the Bitwarden UUIDs are still
 placeholders.
@@ -131,8 +142,8 @@ sudo -E ./bootstrap/bootstrap.sh
 kubectl get applications -n argocd                # all Synced / Healthy
 kubectl get clustersecretstore bitwarden          # Valid
 kubectl get gateway,httproute -A
-curl -f https://horpak.h.<domain>/api/health      # {"active":true}
-curl -I https://argocd.h.<domain>                 # must NOT reach ArgoCD
+curl -f https://horpak.1721611.xyz/api/health      # {"active":true}
+curl -I https://argocd.1721611.xyz                 # must NOT reach ArgoCD
 ```
 
 Admin UIs, tailnet only (these ports are never tunnelled):
@@ -179,6 +190,12 @@ make template    # render everything; catches template errors
 make deps        # resolve upstream chart versions (review the Chart.lock diff)
 make diff        # what ArgoCD would change, needs cluster access
 ```
+
+> **After editing `charts/web`, run `make deps`.** Helm renders apps from the
+> vendored dependency tarball, not from the live source, so a change to the
+> shared chart is invisible — and silently deploys the old values — until each
+> app's dependency is rebuilt. Bump `charts/web/Chart.yaml`'s `version` at the
+> same time so the Chart.lock diff shows the change happened.
 
 **Certificates.** k3s certs last 12 months and rotate on restart once inside
 90 days of expiry — a node that never restarts expires in place and locks you
