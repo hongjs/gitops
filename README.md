@@ -79,7 +79,7 @@ kubectl describe externalsecret -n horpakjs horpakjs
    ESO cannot read an ordinary vault). Create project `homelab`, a machine
    account with read access to it, and an access token. Note the organization
    and project UUIDs.
-2. Load the existing `.env` values in as `horpakjs_<KEY>`, plus
+2. Load the seven values the app reads in as `horpakjs_<KEY>`, plus
    `platform_GIT_USERNAME` and `platform_GIT_TOKEN` (a GitHub PAT with
    `contents: write` on this repo, used by Image Updater to commit tag bumps).
 3. **Cloudflare**: wildcard DNS `*.1721611.xyz` → tunnel; one catch-all tunnel

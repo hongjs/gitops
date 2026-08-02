@@ -56,13 +56,11 @@ web:
     keys:
       - MONGO_URI
       - DB_NAME
+      # The only session secret the app has. There is no JWT library in its
+      # dependency tree, which is why no JWT_SECRET appears here — the old
+      # TOKEN_SECRET / TOKEN_EXPIRES_IN pair was dead config and is removed in
+      # hongjs/horpak-nextjs#18.
       - NEXTAUTH_SECRET
-      # NOTE: app/config/prod.ts reads JWT_SECRET / JWT_EXPIRE, while every old
-      # config file supplied TOKEN_SECRET / TOKEN_EXPIRES_IN — so the running
-      # app has been signing tokens with the literal default string
-      # 'JWT_SECRET'. Set a real value here and fix the naming in the app repo.
-      - JWT_SECRET
-      - JWT_EXPIRE
       - GOOGLE_ID
       - GOOGLE_SECRET
       - FIREBASE_SERVICE_ACCOUNT_KEY
