@@ -91,10 +91,10 @@ kubectl describe externalsecret -n horpakjs horpakjs
    rejects the callback:
 
    ```
-   https://horpak-staging.1721611.xyz/auth/spreadsheet/callback
-   https://horpak-staging.1721611.xyz/api/auth/callback/google
-   https://horpak.1721611.xyz/auth/spreadsheet/callback
-   https://horpak.1721611.xyz/api/auth/callback/google
+   https://app-staging.1721611.xyz/auth/spreadsheet/callback
+   https://app-staging.1721611.xyz/api/auth/callback/google
+   https://app.1721611.xyz/auth/spreadsheet/callback
+   https://app.1721611.xyz/api/auth/callback/google
    ```
 
 ### Remaining placeholders
@@ -142,7 +142,7 @@ sudo -E ./bootstrap/bootstrap.sh
 kubectl get applications -n argocd                # all Synced / Healthy
 kubectl get clustersecretstore bitwarden          # Valid
 kubectl get gateway,httproute -A
-curl -f https://horpak.1721611.xyz/api/health      # {"active":true}
+curl -f https://app.1721611.xyz/api/health      # {"active":true}
 curl -I https://argocd.1721611.xyz                 # must NOT reach ArgoCD
 ```
 

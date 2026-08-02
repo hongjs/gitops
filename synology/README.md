@@ -41,7 +41,7 @@ See `cloudflared/config.yml` and `cloudflared/docker-compose.yml`.
 **Verify:**
 
 ```bash
-curl -I https://horpak.1721611.xyz/api/health     # 200 through the tunnel
+curl -I https://app.1721611.xyz/api/health     # 200 through the tunnel
 curl -I https://argocd.1721611.xyz                # must NOT reach ArgoCD
 ```
 

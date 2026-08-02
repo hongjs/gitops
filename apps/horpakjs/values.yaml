@@ -1,5 +1,7 @@
 web:
-  hostname: horpak
+  # Public hostname only — the Application name, namespace, Helm release and
+  # Bitwarden key prefix all stay `horpakjs` (the directory name).
+  hostname: app
 
   image:
     repository: ghcr.io/hongjs/horpakjs
