@@ -9,26 +9,49 @@
 
 ## Phase A — ทำได้เลย ไม่ต้องรออะไร (~30 นาที)
 
-### A1. Google Cloud Console
+### A1. Google Cloud Console ✅ เสร็จแล้ว (2026-08-03)
 
 การมี `GOOGLE_ID` / `GOOGLE_SECRET` แล้ว **ไม่ได้แปลว่าเสร็จ** — key คือ "ใครเรียก"
-ส่วน redirect URI คือ "อนุญาตให้เด้งกลับไปที่ไหนได้บ้าง" hostname ใหม่ 2 ตัวยังไม่เคย
-อยู่ในรายการ Google จะ reject ด้วย `redirect_uri_mismatch`
+ส่วน redirect URI คือ "อนุญาตให้เด้งกลับไปที่ไหนได้บ้าง" hostname ใหม่ยังไม่เคยอยู่ในรายการ
+Google จะ reject ด้วย `redirect_uri_mismatch`
 
-- [ ] APIs & Services → Credentials → เปิด OAuth 2.0 Client ID ตัวที่ใช้อยู่
-- [ ] Authorized redirect URIs → **Add URI** 4 อัน (copy ตรงตัว ห้ามมี trailing slash, ต้อง `https`, ต้องตรงเป๊ะทุกตัวอักษร):
+หน้าเดียวกันมี **สองส่วนที่รับค่าคนละแบบ** — ใส่ผิดช่องจะขึ้น error
+`URIs must not contain a path`:
+
+| ส่วน | รับอะไร |
+|---|---|
+| Authorized **JavaScript origins** | scheme + host เท่านั้น ห้ามมี path |
+| Authorized **redirect URIs** | URL เต็มพร้อม path |
+
+- [x] APIs & Services → Credentials → OAuth 2.0 Client ID ตัวที่ใช้อยู่
+- [x] **JavaScript origins** — เพิ่ม 2 อัน:
   ```
-  https://app-staging.1721611.xyz/api/auth/callback/google
-  https://app-staging.1721611.xyz/auth/spreadsheet/callback
+  https://app.1721611.xyz
+  https://app-staging.1721611.xyz
+  ```
+- [x] **Redirect URIs** — เพิ่ม 4 อัน (ห้ามมี trailing slash, ต้อง `https`, ตรงเป๊ะทุกตัวอักษร):
+  ```
   https://app.1721611.xyz/api/auth/callback/google
   https://app.1721611.xyz/auth/spreadsheet/callback
+  https://app-staging.1721611.xyz/api/auth/callback/google
+  https://app-staging.1721611.xyz/auth/spreadsheet/callback
   ```
   - `/api/auth/callback/google` = NextAuth (login)
   - `/auth/spreadsheet/callback` = Google Sheets/Drive OAuth (`app/lib/spreadsheetUtil.ts`)
-- [ ] **ห้ามลบ** URI เดิมของ production/localhost — ยังต้องใช้ตอน rollback และ dev เครื่องตัวเอง
-- [ ] OAuth consent screen → ถ้า **Publishing status = In production** ต้องมี `1721611.xyz` ใน *Authorized domains*
-      (อาจต้องยืนยันความเป็นเจ้าของผ่าน Search Console — **ถ้าติดตรงนี้จะใช้เวลานาน ต้องรู้ตั้งแต่วันนี้**)
-- [ ] Save แล้วรอ ~5 นาที (Google propagate ช้า)
+- [x] **ห้ามลบ `localhost:3000`** — ยังต้องใช้ตอน dev เครื่องตัวเอง
+- [x] OAuth consent screen → Authorized domains
+- [x] Save (propagate ~5 นาที บางทีถึง 1 ชม.)
+
+`app.hongjs.me` เลิกใช้แล้ว ลบออกจาก JavaScript origins ได้ (ไม่รีบ ไม่กระทบอะไร)
+
+**Auth flow ของ app นี้ (ตรวจจากโค้ดแล้ว):** login คือ NextAuth `GoogleProvider` ตัวเดียว
+(`pages/api/auth/[...nextauth].ts`) ส่วน Firebase เป็น `firebase-admin` ฝั่ง server ล้วน —
+Firestore ทำหน้าที่เป็น NextAuth adapter เก็บ user/session **ไม่มี Firebase client Auth**
+จึง **ไม่ต้องไปตั้ง Firebase authorized domains** และ `horpak-auth.firebaseapp.com/__/auth/handler`
+ในรายการเป็นของที่ Google ใส่ให้ตอนสร้าง Firebase project เฉยๆ ไม่ได้ถูกใช้
+
+ผลที่ตามมา: `horpakjs_FIREBASE_SERVICE_ACCOUNT_KEY` ไม่ใช่แค่ของเสริม — **ถ้า key นี้ผิดรูป
+login พังทั้งระบบ** เพราะ NextAuth เขียน session ลง Firestore ไม่ได้
 
 ### A2. App repo — merge + build image
 
