@@ -13,6 +13,10 @@ Internet → Cloudflare (DNS + TLS) → Tunnel → cloudflared on the NAS
                                               Tailscale (admin only)
 ```
 
+> Setting this up for the first time? [`TODO.md`](TODO.md) is the ordered
+> checklist of everything still to be done, including the parts that happen
+> outside this repo (Google Console, Cloudflare, Bitwarden, the NAS).
+
 ## Layout
 
 | Path | What |
