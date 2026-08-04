@@ -6,7 +6,9 @@ web:
   image:
     repository: ghcr.io/hongjs/horpakjs
     # Written by ArgoCD Image Updater on every new GHCR tag — do not hand-edit.
-    tag: v2.1.4
+    # Seeded by hand once: v2.1.4 only ever existed on Docker Hub, so the first
+    # deploy off GHCR had nothing to pull.
+    tag: v2.2.0
 
   port: 3000
   # This endpoint already existed in app/pages/api/health.ts and was never
