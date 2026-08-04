@@ -61,11 +61,14 @@ traefik:
     dashboard: true
     insecure: true    # safe here: only bound to the tailnet-reachable node port
 
-  logs:
-    general:
-      level: INFO
-    access:
-      enabled: true
+  # Traefik chart 41.x split the old `logs.general` / `logs.access` pair into two
+  # top-level keys. The chart ships a values schema, so the old spelling is a
+  # hard error rather than a silently ignored block — which is the good outcome:
+  # access logging would otherwise have been off without anyone noticing.
+  log:
+    level: INFO
+  accessLog:
+    enabled: true
 
   resources:
     requests: { cpu: 50m, memory: 64Mi }
