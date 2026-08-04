@@ -55,6 +55,27 @@ kubectl -n external-secrets create secret generic bitwarden-access-token \
 # adopts these resources it finds them already matching and reports Synced
 # rather than rewriting everything.
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# Gateway API CRDs — chicken and egg.
+#
+# infra/argocd ships its own HTTPRoute, so installing that chart needs the CRDs
+# already present. The CRDs are owned by the gateway-api-crds Application at
+# sync-wave -3, which cannot run until ArgoCD is up. Installing them here first
+# breaks the cycle; ArgoCD then adopts them on its first sync and finds them
+# already matching.
+#
+# Keep this version equal to targetRevision in
+# clusters/home/infra/00-gateway-api-crds.yaml. If the two drift, ArgoCD will
+# quietly rewrite the CRDs on adoption and the mismatch is invisible until a
+# route stops matching.
+# ---------------------------------------------------------------------------
+GATEWAY_API_VERSION=v1.2.1
+echo "==> Gateway API CRDs (${GATEWAY_API_VERSION})"
+kubectl apply --server-side --force-conflicts -f \
+  "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml"
+kubectl wait --for=condition=Established --timeout=60s \
+  crd/httproutes.gateway.networking.k8s.io crd/gateways.gateway.networking.k8s.io
+
 echo "==> ArgoCD"
 # `helm dependency build` pins versions from Chart.lock but still resolves the
 # download URL through the caller's local repo list, which is empty on a fresh
