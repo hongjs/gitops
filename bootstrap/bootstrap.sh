@@ -56,6 +56,15 @@ kubectl -n external-secrets create secret generic bitwarden-access-token \
 # rather than rewriting everything.
 # ---------------------------------------------------------------------------
 echo "==> ArgoCD"
+# `helm dependency build` pins versions from Chart.lock but still resolves the
+# download URL through the caller's local repo list, which is empty on a fresh
+# machine. Without this the very first bootstrap on a new host dies with
+# "no repository definition for https://argoproj.github.io/argo-helm" — the one
+# thing the DR drill must never hit, since it runs on exactly such a host.
+# ArgoCD itself needs no equivalent: its repo-server resolves each chart's
+# dependencies from the repository URLs declared in Chart.yaml.
+helm repo add argo https://argoproj.github.io/argo-helm --force-update >/dev/null
+helm repo update argo >/dev/null
 helm dependency build "$REPO_ROOT/infra/argocd"
 helm upgrade --install argocd "$REPO_ROOT/infra/argocd" \
   --namespace argocd \
