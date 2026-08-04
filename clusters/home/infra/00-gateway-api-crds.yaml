@@ -1,7 +1,16 @@
 # Gateway API CRDs, straight from upstream. Must exist before Traefik starts,
 # hence the lowest sync-wave in the repo.
+#
 # Bump targetRevision deliberately; check Traefik's supported Gateway API
-# version first (https://doc.traefik.io/traefik/providers/kubernetes-gateway/).
+# version first — the Traefik chart README names the exact release it expects.
+# Traefik 3.7 watches TLSRoute and BackendTLSPolicy unconditionally, and those
+# only became standard-channel v1 resources in Gateway API v1.5. On v1.2.1 the
+# provider's informers failed to list them, never finished their cache sync,
+# and so never reconciled anything: GatewayClass sat at Accepted=Unknown and
+# the Gateway at Pending with no listeners, with nothing in Traefik's own logs
+# naming the Gateway at all.
+#
+# Keep this equal to GATEWAY_API_VERSION in bootstrap/bootstrap.sh.
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
@@ -13,7 +22,7 @@ spec:
   project: default
   source:
     repoURL: https://github.com/kubernetes-sigs/gateway-api
-    targetRevision: v1.2.1
+    targetRevision: v1.5.1
     path: config/crd/standard
   destination:
     server: https://kubernetes.default.svc

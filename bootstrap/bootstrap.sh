@@ -49,13 +49,6 @@ kubectl -n external-secrets create secret generic bitwarden-access-token \
   --dry-run=client -o yaml | kubectl apply -f -
 
 # ---------------------------------------------------------------------------
-# ArgoCD, installed once by hand so it can then manage itself.
-#
-# Same chart and same values as infra/argocd, so when the Application in wave 1
-# adopts these resources it finds them already matching and reports Synced
-# rather than rewriting everything.
-# ---------------------------------------------------------------------------
-# ---------------------------------------------------------------------------
 # Gateway API CRDs — chicken and egg.
 #
 # infra/argocd ships its own HTTPRoute, so installing that chart needs the CRDs
@@ -69,13 +62,20 @@ kubectl -n external-secrets create secret generic bitwarden-access-token \
 # quietly rewrite the CRDs on adoption and the mismatch is invisible until a
 # route stops matching.
 # ---------------------------------------------------------------------------
-GATEWAY_API_VERSION=v1.2.1
+GATEWAY_API_VERSION=v1.5.1
 echo "==> Gateway API CRDs (${GATEWAY_API_VERSION})"
 kubectl apply --server-side --force-conflicts -f \
   "https://github.com/kubernetes-sigs/gateway-api/releases/download/${GATEWAY_API_VERSION}/standard-install.yaml"
 kubectl wait --for=condition=Established --timeout=60s \
   crd/httproutes.gateway.networking.k8s.io crd/gateways.gateway.networking.k8s.io
 
+# ---------------------------------------------------------------------------
+# ArgoCD, installed once by hand so it can then manage itself.
+#
+# Same chart and same values as infra/argocd, so when the Application in wave 1
+# adopts these resources it finds them already matching and reports Synced
+# rather than rewriting everything.
+# ---------------------------------------------------------------------------
 echo "==> ArgoCD"
 # `helm dependency build` pins versions from Chart.lock but still resolves the
 # download URL through the caller's local repo list, which is empty on a fresh
