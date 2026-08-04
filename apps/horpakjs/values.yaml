@@ -38,8 +38,8 @@ web:
   #
   # GOOGLE_REDIRECT_URI must also be registered in the Google Cloud OAuth
   # client, together with NextAuth's own /api/auth/callback/google — Google
-  # rejects any redirect URI it has not been told about, so both the staging
-  # and the production hostname need adding before cutover.
+  # rejects any redirect URI it has not been told about, so changing the
+  # hostname here means registering the new one there first.
   urlEnv:
     BASE_URL: ""
     NEXTAUTH_URL: ""

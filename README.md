@@ -91,15 +91,17 @@ kubectl describe externalsecret -n horpakjs horpakjs
 4. **Tailscale** on the NAS: advertise the VM subnet, approve the route.
 
 5. **Google Cloud Console** → the OAuth client → Authorized redirect URIs. Add
-   both the staging and production hostnames before testing sign-in, or Google
-   rejects the callback:
+   the production hostname before testing sign-in, or Google rejects the
+   callback — it compares redirect URIs as exact strings:
 
    ```
-   https://app-staging.1721611.xyz/auth/spreadsheet/callback
-   https://app-staging.1721611.xyz/api/auth/callback/google
    https://app.1721611.xyz/auth/spreadsheet/callback
    https://app.1721611.xyz/api/auth/callback/google
    ```
+
+   There is no staging hostname: the app is deployed under its production
+   hostname from the start and only starts receiving traffic when the
+   Cloudflare route is switched over.
 
 ### Remaining placeholders
 
