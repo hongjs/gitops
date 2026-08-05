@@ -65,7 +65,7 @@ needed: nothing extra runs in k3s, and access survives the cluster being down.
 
 | What | URL |
 |---|---|
-| ArgoCD UI | `http://<vm-ip>:30081` with `Host: argocd.lan` |
+| ArgoCD UI | `http://<vm-ip>:30081` with `Host: argocd.internal` |
 | Traefik dashboard | `http://<vm-ip>:30900/dashboard/` |
 | Kubernetes API | `https://<vm-ip>:6443` |
 
@@ -73,14 +73,14 @@ For a real hostname instead of a Host header, add to `/etc/hosts` on your
 laptop (or Tailscale split DNS):
 
 ```
-<vm-ip>   argocd.lan
+<vm-ip>   argocd.internal
 ```
 
 **Verify:**
 
 ```bash
 tailscale status | grep <vm-ip>
-curl -s -H 'Host: argocd.lan' http://<vm-ip>:30081 | head -5
+curl -s -H 'Host: argocd.internal' http://<vm-ip>:30081 | head -5
 ```
 
 ---

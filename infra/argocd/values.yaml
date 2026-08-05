@@ -1,9 +1,9 @@
 # Must match infra/traefik/values.yaml adminDomain.
-adminDomain: lan
+adminDomain: internal
 
 argo-cd:
   global:
-    domain: argocd.lan
+    domain: argocd.internal
 
   # Single user, no SSO, no Slack. Every one of these was dead weight before.
   dex:

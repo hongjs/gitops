@@ -2,7 +2,7 @@
 # DNS record for it anywhere, and it is only served on the `admin` entrypoint
 # which the Cloudflare tunnel cannot reach. Resolve it via Tailscale split DNS
 # or a hosts entry pointing at the k3s VM.
-adminDomain: lan
+adminDomain: internal
 
 traefik:
   deployment:

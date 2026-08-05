@@ -156,7 +156,7 @@ Admin UIs, tailnet only (these ports are never tunnelled):
 
 | | |
 |---|---|
-| ArgoCD | `http://<vm-ip>:30081` with `Host: argocd.lan` |
+| ArgoCD | `http://<vm-ip>:30081` with `Host: argocd.internal` |
 | Traefik dashboard | `http://<vm-ip>:30900/dashboard/` |
 
 ---
