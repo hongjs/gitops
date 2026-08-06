@@ -41,8 +41,11 @@ litellm-helm:
 
   replicaCount: 1
   resources:
-    requests: { cpu: 100m, memory: 256Mi }
-    limits: { memory: 512Mi }
+    # 512Mi OOMKilled the container on every start (exit 137, CrashLoopBackOff)
+    # — the `litellm-database` image's own Prisma client + FastAPI + model
+    # loading footprint is bigger than that even before serving a request.
+    requests: { cpu: 100m, memory: 512Mi }
+    limits: { memory: 1Gi }
 
   # This app's own httproute.yaml routes to the Service the subchart renders;
   # the chart's built-in Ingress stays off so there is exactly one route.
