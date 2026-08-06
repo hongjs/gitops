@@ -12,12 +12,15 @@
 #
 # Required Bitwarden entries (homelab project), before this app goes Healthy:
 #   litellm_MASTER_KEY      sk-... — proxy admin key / bearer token
-#   litellm_ANTHROPIC_API_KEY
-#   litellm_OPENAI_API_KEY
 #   litellm_GEMINI_API_KEY
 #   litellm_DB_HOST         Neon direct host, e.g. ep-xxx.region.aws.neon.tech
 #   litellm_DB_USER
 #   litellm_DB_PASSWORD
+#
+# Phase 2 (not wired up yet — see externalsecret-providers.yaml and
+# proxy_config.model_list below for what to uncomment when these are added):
+#   litellm_ANTHROPIC_API_KEY
+#   litellm_OPENAI_API_KEY
 # ---------------------------------------------------------------------------
 
 # Must match infra/traefik/values.yaml adminDomain. Tailnet-only, same as
@@ -79,14 +82,17 @@ litellm-helm:
 
   proxy_config:
     model_list:
-      - model_name: claude
-        litellm_params:
-          model: anthropic/claude-sonnet-5
-          api_key: os.environ/ANTHROPIC_API_KEY
-      - model_name: gpt
-        litellm_params:
-          model: openai/gpt-5.6-Luna
-          api_key: os.environ/OPENAI_API_KEY
+      # Phase 2 — uncomment once litellm_ANTHROPIC_API_KEY exists in Bitwarden
+      # AND the matching block is uncommented in externalsecret-providers.yaml.
+      # - model_name: claude
+      #   litellm_params:
+      #     model: anthropic/claude-sonnet-5
+      #     api_key: os.environ/ANTHROPIC_API_KEY
+      # Phase 2 — same, for litellm_OPENAI_API_KEY.
+      # - model_name: gpt
+      #   litellm_params:
+      #     model: openai/gpt-5.6-Luna
+      #     api_key: os.environ/OPENAI_API_KEY
       - model_name: gemini
         litellm_params:
           model: gemini/gemini-3.5-flash-lite
