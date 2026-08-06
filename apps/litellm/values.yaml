@@ -41,11 +41,21 @@ litellm-helm:
 
   replicaCount: 1
   resources:
-    # 512Mi OOMKilled the container on every start (exit 137, CrashLoopBackOff)
-    # — the `litellm-database` image's own Prisma client + FastAPI + model
-    # loading footprint is bigger than that even before serving a request.
+    # Both 512Mi and 1Gi OOMKilled the container on every start (exit 137,
+    # CrashLoopBackOff) with empty logs both times — it dies mid-import
+    # (tiktoken/prisma/fastapi) before Python ever flushes stdout, so this
+    # is baseline import footprint, not a slow leak.
+    #
+    # `kubectl describe node` reports ~5.9Gi allocatable, but `free -h` on
+    # the VM shows only ~2.1Gi actually available (the rest is already
+    # spoken for by horpakjs, the ArgoCD stack, etc.) — that's the number
+    # that matters here, since a container hitting `limits` only gets its
+    # own cgroup killed, but the *node* running out for real risks the
+    # kernel OOM-killer picking off other pods too. 1.5Gi leaves ~600Mi of
+    # slack on top of everything else already running; go to the planned
+    # 8GB VM bump (see TODO.md) before going higher than this.
     requests: { cpu: 100m, memory: 512Mi }
-    limits: { memory: 1Gi }
+    limits: { memory: 1536Mi }
 
   # This app's own httproute.yaml routes to the Service the subchart renders;
   # the chart's built-in Ingress stays off so there is exactly one route.
