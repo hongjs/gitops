@@ -1,0 +1,106 @@
+# ---------------------------------------------------------------------------
+# LiteLLM proxy. `litellm-helm` (below) is the upstream chart; everything else
+# in templates/ is this app's own glue: the ExternalSecrets it needs and an
+# admin-only HTTPRoute — there is no charts/web here to provide those.
+#
+# Database is Neon (managed cloud Postgres), not an in-cluster CNPG Cluster —
+# a stateful workload inside k8s is the exception in this repo, not the norm
+# (see README "If the NAS dies"); horpakjs's MongoDB Atlas is the same call.
+# Create the Neon project by hand (free tier), then read off its connection
+# details for the Bitwarden entries below — use the *direct* host, not the
+# "-pooler" one (see templates/externalsecret-neon-db.yaml for why).
+#
+# Required Bitwarden entries (homelab project), before this app goes Healthy:
+#   litellm_MASTER_KEY      sk-... — proxy admin key / bearer token
+#   litellm_ANTHROPIC_API_KEY
+#   litellm_OPENAI_API_KEY
+#   litellm_GEMINI_API_KEY
+#   litellm_DB_HOST         Neon direct host, e.g. ep-xxx.region.aws.neon.tech
+#   litellm_DB_USER
+#   litellm_DB_PASSWORD
+# ---------------------------------------------------------------------------
+
+# Must match infra/traefik/values.yaml adminDomain. Tailnet-only, same as
+# ArgoCD: this proxy holds every provider API key, so it never gets a public
+# hostname or a route through the Cloudflare tunnel.
+adminDomain: internal
+
+secrets:
+  storeName: bitwarden
+  storeKind: ClusterSecretStore
+  refreshInterval: 1m
+
+litellm-helm:
+  image:
+    repository: ghcr.io/berriai/litellm-database
+    # Written by ArgoCD Image Updater on every new GHCR tag — do not hand-edit.
+    tag: v1.95.0
+
+  replicaCount: 1
+  resources:
+    requests: { cpu: 100m, memory: 256Mi }
+    limits: { memory: 512Mi }
+
+  # This app's own httproute.yaml routes to the Service the subchart renders;
+  # the chart's built-in Ingress stays off so there is exactly one route.
+  ingress:
+    enabled: false
+
+  db:
+    useExisting: true
+    # No bundled Postgres — Neon is the database (see values.yaml header).
+    deployStandalone: false
+    database: litellm
+    # Neon requires TLS; the chart's default db.url template otherwise
+    # matches what's needed here verbatim (see deployment.yaml upstream).
+    url: "postgresql://$(DATABASE_USERNAME):$(DATABASE_PASSWORD)@$(DATABASE_HOST)/$(DATABASE_NAME)?sslmode=require"
+    secret:
+      # Populated by templates/externalsecret-neon-db.yaml from Neon's
+      # connection details.
+      name: litellm-neon-db
+      usernameKey: user
+      passwordKey: password
+      endpointKey: host
+
+  # Single replica: nothing to coordinate rate limits or spend tracking
+  # across, so the bundled Redis subchart would be a second stateful
+  # dependency for no benefit. Revisit if replicaCount grows.
+  redis:
+    enabled: false
+
+  masterkeySecretName: litellm-masterkey
+  masterkeySecretKey: masterkey
+
+  environmentSecrets:
+    - litellm-provider-keys
+
+  migrationJob:
+    enabled: true
+
+  proxy_config:
+    model_list:
+      - model_name: claude
+        litellm_params:
+          model: anthropic/claude-sonnet-5
+          api_key: os.environ/ANTHROPIC_API_KEY
+      - model_name: gpt
+        litellm_params:
+          model: openai/gpt-5.6-Luna
+          api_key: os.environ/OPENAI_API_KEY
+      - model_name: gemini
+        litellm_params:
+          model: gemini/gemini-3.5-flash-lite
+          api_key: os.environ/GEMINI_API_KEY
+      # Point at any OpenAI-compatible local server (Ollama, vLLM, LM Studio)
+      # once one exists on the tailnet. No chart change beyond uncommenting
+      # this and adding the model — LiteLLM needs no key for it.
+      # - model_name: local-llama
+      #   litellm_params:
+      #     model: openai/llama3.3
+      #     api_base: http://ollama.ollama.svc.cluster.local:11434/v1
+      #     api_key: "not-needed"
+    general_settings:
+      # Matches the PROXY_MASTER_KEY env var the chart injects from
+      # masterkeySecretName/masterkeySecretKey above — this is the chart
+      # default, restated here because it's load-bearing.
+      master_key: os.environ/PROXY_MASTER_KEY

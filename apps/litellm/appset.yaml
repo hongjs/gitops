@@ -1,0 +1,8 @@
+# Read by clusters/home/apps-appset.yaml to build this app's Application.
+imageUpdater:
+  image: ghcr.io/berriai/litellm-database
+  # Track 1.x; a 2.0 release would need a deliberate bump here.
+  constraint: "^1.95.0"
+  # litellm-helm is a third-party chart wrapped directly (not charts/web), so
+  # its own dependency name is the Helm values prefix Image Updater writes into.
+  helmPrefix: litellm-helm

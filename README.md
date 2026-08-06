@@ -174,9 +174,12 @@ BW_ACCESS_TOKEN=... sudo -E ./bootstrap/bootstrap.sh
 # repoint cloudflared at the new VM IP
 ```
 
-Application data is not in the cluster: `horpakjs` keeps everything in MongoDB
-Atlas and Firebase, and holds no PVC. Stateful apps added later use
-CloudNativePG with backups to R2, so the same applies to them.
+Application data is not in the cluster and never has a PVC to lose: `horpakjs`
+keeps everything in MongoDB Atlas and Firebase, `litellm` in Neon. Managed
+cloud Postgres/Mongo, not CloudNativePG, is the default for a new app's
+database — a stateful workload inside k8s is the exception here, not the
+norm, so it stays out unless a future app has a concrete reason a managed
+free tier can't cover.
 
 **Drill it quarterly.** A backup that has never been restored is not a backup:
 

@@ -18,7 +18,7 @@ web:
   autoscaling:
     enabled: true
     minReplicas: 1
-    maxReplicas: 4
+    maxReplicas: 3
 
   resources:
     requests:

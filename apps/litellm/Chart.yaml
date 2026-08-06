@@ -1,0 +1,16 @@
+apiVersion: v2
+name: litellm
+description: |
+  LiteLLM proxy: one OpenAI-compatible (and native Anthropic /v1/messages)
+  gateway in front of Claude, OpenAI and Gemini, so client code and Claude
+  Code both point at one URL and one key. Database is Neon, not an in-cluster
+  CNPG Postgres — see values.yaml.
+type: application
+version: 0.1.0
+dependencies:
+  - name: litellm-helm
+    version: "1.95.0"
+    # OCI dependency: Helm appends the dependency `name` to this repository
+    # path itself, so this must be the *parent* of ghcr.io/berriai/litellm-helm
+    # — not that path directly, or resolution 404s on a doubled-up path.
+    repository: "oci://ghcr.io/berriai"
