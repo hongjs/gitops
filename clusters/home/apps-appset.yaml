@@ -44,6 +44,10 @@ spec:
       name: '{{.path.basename}}'
       finalizers:
         - resources-finalizer.argocd.argoproj.io
+      labels:
+        # Selected by the ImageUpdater in infra/argocd-image-updater, which is
+        # what makes Image Updater v1 read the annotations below at all.
+        argocd-image-updater.argoproj.io/enabled: "true"
       annotations:
         # Image Updater watches the registry and commits the new tag straight
         # into apps/<name>/values.yaml in this repo. No cross-repo dispatch, no
