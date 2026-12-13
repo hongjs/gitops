@@ -5,13 +5,6 @@
 adminDomain: internal
 
 traefik:
-  # Chart 41.1.1 ships v3.7.9, which has 11 advisories (incl. CVE-2026-88007
-  # critical, and request smuggling CVE-2026-88008) — and this is the
-  # internet-facing entrypoint behind the Cloudflare tunnel. Pin the patched
-  # 3.7.x image rather than a major chart bump. Drop this once the chart
-  # itself ships >= v3.7.16.
-  image:
-    tag: v3.7.22
   deployment:
     replicas: 1
 
@@ -32,8 +25,16 @@ traefik:
   gateway:
     enabled: false
 
+  # The old `service.type: NodePort` was never honoured: the chart moved the
+  # Service type under `service.spec`, silently ignored the stale key, and
+  # chart 42.3.1+ rejects it outright. The live Service has therefore always
+  # been the chart default, LoadBalancer — k3s ServiceLB publishes it on the
+  # VM's own ports (80, 8001, 9000) *in addition to* the nodePorts below.
+  # Stated explicitly so the upgrade changes nothing. Whatever cloudflared
+  # targets (VM:80 or VM:30080) keeps working.
   service:
-    type: NodePort
+    spec:
+      type: LoadBalancer
 
   ports:
     # PUBLIC. cloudflared on the Synology forwards every tunnelled request here.
