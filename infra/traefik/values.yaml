@@ -5,6 +5,13 @@
 adminDomain: internal
 
 traefik:
+  # Chart 41.1.1 ships v3.7.9, which has 11 advisories (incl. CVE-2026-88007
+  # critical, and request smuggling CVE-2026-88008) — and this is the
+  # internet-facing entrypoint behind the Cloudflare tunnel. Pin the patched
+  # 3.7.x image rather than a major chart bump. Drop this once the chart
+  # itself ships >= v3.7.16.
+  image:
+    tag: v3.7.22
   deployment:
     replicas: 1
 

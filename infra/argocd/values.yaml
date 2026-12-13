@@ -4,6 +4,12 @@ adminDomain: internal
 argo-cd:
   global:
     domain: argocd.internal
+    # Chart 10.2.2 ships v3.4.6, which is hit by CVE-2026-77459 (critical,
+    # AppProject restriction bypass) and CVE-2026-55797 (repo-server command
+    # injection). Pin the patched 3.4.x image instead of jumping to a chart
+    # that moves to 3.6. Drop this once the chart itself ships >= v3.4.10.
+    image:
+      tag: v3.4.18
 
   # Single user, no SSO, no Slack. Every one of these was dead weight before.
   dex:
