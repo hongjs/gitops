@@ -2,24 +2,20 @@ web:
   # Public hostname only — the Application name, namespace, Helm release and
   # Bitwarden key prefix all stay `horpakjs` (the directory name).
   hostname: app
-
   image:
     repository: ghcr.io/hongjs/horpakjs
     # Written by ArgoCD Image Updater on every new GHCR tag — do not hand-edit.
     # Seeded by hand once: v2.1.4 only ever existed on Docker Hub, so the first
     # deploy off GHCR had nothing to pull.
-    tag: v2.2.0
-
+    tag: v2.3.1
   port: 3000
   # This endpoint already existed in app/pages/api/health.ts and was never
   # wired to anything; the old Deployment had no probes at all.
   healthPath: /api/health
-
   autoscaling:
     enabled: true
     minReplicas: 1
     maxReplicas: 3
-
   resources:
     requests:
       cpu: 100m
@@ -29,10 +25,8 @@ web:
       # backwards: it throttled the app while leaving a leak free to take the
       # whole node down.
       memory: 512Mi
-
   env:
     NODE_ENV: production
-
   # Derived from hostname + domain so the public URL is never written twice.
   #
   # NEXTAUTH_URL has no trailing slash: the old .env used one, and NextAuth
@@ -46,7 +40,6 @@ web:
     BASE_URL: ""
     NEXTAUTH_URL: ""
     GOOGLE_REDIRECT_URI: "/auth/spreadsheet/callback"
-
   secrets:
     # Explicit list rather than a prefix sweep: these are the keys the app dies
     # without (lib/mongodb.ts throws at module load if MONGO_URI or DB_NAME is
@@ -56,14 +49,14 @@ web:
     # Store each of these in the Bitwarden `homelab` project as
     # horpakjs_<KEY>, e.g. horpakjs_MONGO_URI.
     keys:
-      - MONGO_URI
-      - DB_NAME
-      # The only session secret the app has. There is no JWT library in its
-      # dependency tree, which is why no JWT_SECRET appears here — the old
-      # TOKEN_SECRET / TOKEN_EXPIRES_IN pair was dead config and is removed in
-      # hongjs/horpak-nextjs#18.
-      - NEXTAUTH_SECRET
-      - GOOGLE_ID
-      - GOOGLE_SECRET
-      - FIREBASE_SERVICE_ACCOUNT_KEY
-      - TURNSTILE_SECRET
+    - MONGO_URI
+    - DB_NAME
+    # The only session secret the app has. There is no JWT library in its
+    # dependency tree, which is why no JWT_SECRET appears here — the old
+    # TOKEN_SECRET / TOKEN_EXPIRES_IN pair was dead config and is removed in
+    # hongjs/horpak-nextjs#18.
+    - NEXTAUTH_SECRET
+    - GOOGLE_ID
+    - GOOGLE_SECRET
+    - FIREBASE_SERVICE_ACCOUNT_KEY
+    - TURNSTILE_SECRET
