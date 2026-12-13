@@ -65,7 +65,12 @@ secrets:
   enabled: true
   storeName: bitwarden
   storeKind: ClusterSecretStore
-  refreshInterval: 1m
+  # Each refresh calls Bitwarden once per key (list + get), so 1m meant ~14
+  # calls a minute per app; with Bitwarden's occasional 30s stalls the
+  # ExternalSecret kept flapping to SecretSyncedError. Secrets rarely change —
+  # to pick up a rotation sooner, annotate the ExternalSecret with
+  # force-sync=$(date +%s).
+  refreshInterval: 30m
   # Prefix used in the shared Bitwarden `homelab` project, e.g. horpakjs_MONGO_URI.
   # Defaults to the release name.
   prefix: ""
