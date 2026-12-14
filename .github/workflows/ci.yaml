@@ -1,0 +1,114 @@
+# Render every chart ArgoCD deploys, validate the output against Kubernetes
+# and CRD schemas, and on PRs post what the change would do to the cluster
+# (rendered main vs rendered PR) as a single, updated-in-place PR comment.
+#
+# This cannot see the live cluster (it sits on the home LAN); ArgoCD remains
+# the post-merge check. What it catches is everything before that: a values
+# key the chart rejects, a broken template, an invalid manifest, and any
+# change in rendered output nobody expected.
+name: ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  KUBECONFORM_VERSION: v0.8.0
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      # ArgoCD 3.5+ renders with Helm 4.
+      - uses: azure/setup-helm@v5
+        with:
+          version: v4.3.3
+
+      - name: Install kubeconform
+        run: |
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" \
+            | tar xz -C /usr/local/bin kubeconform
+
+      - name: Render charts
+        run: hack/render.sh "$RUNNER_TEMP/head"
+
+      - name: Validate manifests
+        run: |
+          kubeconform -summary -output text \
+            -ignore-missing-schemas \
+            -schema-location default \
+            -schema-location 'https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json' \
+            "$RUNNER_TEMP/head" clusters/home
+
+      - name: Render main
+        if: github.event_name == 'pull_request'
+        run: |
+          git worktree add "$RUNNER_TEMP/base-src" "origin/${{ github.base_ref }}"
+          hack/render.sh "$RUNNER_TEMP/base" "$RUNNER_TEMP/base-src" \
+            || echo "::warning::main itself failed to render; diff is against partial output"
+
+      - name: Comment rendered diff
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          cd "$RUNNER_TEMP"
+          # Secrets are rendered by some charts with random values; never post
+          # their contents to a public PR, only that they changed.
+          mkdir -p base head
+          find base head -name '*.yaml' | while read -r f; do
+            awk '
+              /^---/ { secret = 0; data = 0 }
+              /^kind: Secret$/ { secret = 1 }
+              /^[^ ]/ && !/^(data|stringData):/ { data = 0 }
+              data && /^   / { next }
+              data && /^  [^ ]/ { sub(/:.*/, ": <redacted>") }
+              secret && /^(data|stringData):/ { data = 1 }
+              { print }
+            ' "$f" > "$f.tmp" && mv "$f.tmp" "$f"
+          done
+          diff -ruN base head > rendered.diff || true
+
+          marker='<!-- ci:rendered-diff -->'
+          {
+            echo "$marker"
+            if [ -s rendered.diff ]; then
+              echo "### Rendered manifest changes"
+              echo "$(grep -c '^[-+][^-+]' rendered.diff) changed lines across $(grep -c '^diff ' rendered.diff) file(s)."
+              echo
+              echo '<details><summary>diff</summary>'
+              echo
+              echo '```diff'
+              head -c 60000 rendered.diff
+              [ "$(wc -c < rendered.diff)" -gt 60000 ] && echo '... (truncated, see job log)'
+              echo '```'
+              echo '</details>'
+            else
+              echo "### Rendered manifest changes"
+              echo "None — this PR does not change what gets deployed."
+            fi
+          } > body.md
+          cat rendered.diff
+
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+                 -q ".[] | select(.body | startswith(\"$marker\")) | .id" | head -1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@body.md >/dev/null
+          else
+            gh pr comment "$PR" -R "$GITHUB_REPOSITORY" --body-file body.md
+          fi
