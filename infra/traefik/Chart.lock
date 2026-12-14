@@ -1,6 +1,6 @@
 dependencies:
 - name: traefik
   repository: https://traefik.github.io/charts
-  version: 41.1.1
-digest: sha256:2e56ff48fbb334417c3b91f54ce0689ea21e9ebb719fa1e458841be1e447ff98
-generated: "2026-08-04T19:50:52.084351+07:00"
+  version: 43.2.0
+digest: sha256:69f78e33d5159495952d907d869e3eab76458bab3c982179e60c7bc4d8e371b2
+generated: "2026-12-13T23:06:25.450239+07:00"
