@@ -7,6 +7,8 @@ kubeconfig
 *.kubeconfig
 .env
 *.token
+# Local scratch notes holding a live PAT / tunnel UUID — local only, never commit
+TODO.md
 
 # OS noise
 .DS_Store
