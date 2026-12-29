@@ -7,7 +7,7 @@ web:
     # Written by ArgoCD Image Updater on every new GHCR tag — do not hand-edit.
     # Seeded by hand once: v2.1.4 only ever existed on Docker Hub, so the first
     # deploy off GHCR had nothing to pull.
-    tag: v2.3.1
+    tag: v2.3.2
   port: 3000
   # This endpoint already existed in app/pages/api/health.ts and was never
   # wired to anything; the old Deployment had no probes at all.
