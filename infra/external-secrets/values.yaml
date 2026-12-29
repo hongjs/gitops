@@ -35,6 +35,10 @@ external-secrets:
   # The Bitwarden bridge. Its TLS cert is issued by templates/bitwarden-certs.yaml.
   bitwarden-sdk-server:
     enabled: true
+    # Even the ESO 3.0.0 chart still ships v0.6.0, built with an EOL Go that has
+    # known CVEs. Drop this override once the chart catches up.
+    image:
+      tag: v0.8.1
     resources:
       requests: { cpu: 10m, memory: 64Mi }
       limits: { memory: 128Mi }

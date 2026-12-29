@@ -1,6 +1,6 @@
 dependencies:
 - name: argocd-image-updater
   repository: https://argoproj.github.io/argo-helm
-  version: 1.2.4
-digest: sha256:0a88cbe33768cefbfb248f947010c7ec99eb0a818b71e6c6e62e209bf855042d
-generated: "2026-08-04T19:50:24.688957+07:00"
+  version: 1.5.4
+digest: sha256:24e0bf2cdb1ece6569e54986c88a5b7cf31f53d644add7076f1d9a0524afc284
+generated: "2026-12-29T15:21:31.083966+07:00"
